@@ -1,0 +1,63 @@
+import {
+  validateLength,
+  validateUsername,
+  validatePassword,
+} from "@utils/sanitize";
+import type {
+  CreateUserPayload,
+  UpdateUserPayload,
+} from "@api/endpoints/user.service";
+
+export interface CreateUserErrors extends Partial<
+  Record<keyof CreateUserPayload, string>
+> {}
+export interface UpdateUserErrors extends Partial<
+  Record<keyof UpdateUserPayload, string>
+> {}
+
+export const trimCreateUser = (form: CreateUserPayload): CreateUserPayload => ({
+  name: form.name.trim(),
+  lastName: form.lastName.trim(),
+  username: form.username.trim(),
+  password: form.password,
+  confirmPassword: form.confirmPassword,
+  roleName: form.roleName,
+});
+
+export const trimUpdateUser = (form: UpdateUserPayload): UpdateUserPayload => ({
+  name: form.name?.trim(),
+  lastName: form.lastName?.trim(),
+  username: form.username?.trim(),
+});
+
+export const validateCreateUser = (
+  form: CreateUserPayload,
+): CreateUserErrors => {
+  const t = trimCreateUser(form);
+  const errors: CreateUserErrors = {};
+  if (!validateLength(t.name, 200, 3))
+    errors.name = "El nombre es requerido (3-200 caracteres).";
+  if (!validateLength(t.lastName, 300, 3))
+    errors.lastName = "El apellido es requerido (3-300 caracteres).";
+  if (!validateUsername(t.username))
+    errors.username = "Usuario: 3-100 caracteres alfanuméricos.";
+  const pwError = validatePassword(t.password);
+  if (pwError) errors.password = pwError;
+  if (!t.confirmPassword || t.password !== t.confirmPassword)
+    errors.confirmPassword = "Las contraseñas no coinciden.";
+  return errors;
+};
+
+export const validateUpdateUser = (
+  form: UpdateUserPayload,
+): UpdateUserErrors => {
+  const t = trimUpdateUser(form);
+  const errors: UpdateUserErrors = {};
+  if (t.name !== undefined && !validateLength(t.name, 200, 3))
+    errors.name = "El nombre es requerido (3-200 caracteres).";
+  if (t.lastName !== undefined && !validateLength(t.lastName, 300, 3))
+    errors.lastName = "El apellido es requerido (3-300 caracteres).";
+  if (t.username !== undefined && !validateUsername(t.username))
+    errors.username = "Usuario: 3-100 caracteres alfanuméricos.";
+  return errors;
+};
